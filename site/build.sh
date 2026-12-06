@@ -25,7 +25,10 @@ rm -rf "$pub/downloads"
 mkdir -p "$pub/downloads"
 
 if [ -z "$tag" ]; then
-  tag=$(gh api "repos/$repo/releases/latest" --jq .tag_name 2>/dev/null || true)
+  # 404 when there is no stable release; gh then prints the error body on stdout, so use the status.
+  if latest=$(gh api "repos/$repo/releases/latest" --jq .tag_name 2>/dev/null); then
+    tag=$latest
+  fi
 fi
 
 if [ -z "$tag" ]; then
