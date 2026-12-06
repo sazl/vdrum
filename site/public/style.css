@@ -37,10 +37,13 @@ button { font: inherit; color: inherit; }
 /* Header */
 .top {
   max-width: var(--max); margin: 0 auto; padding: 1.1rem var(--gutter);
-  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
 }
 .mark { font: 700 1.5rem/1 var(--display); color: var(--ink); text-decoration: none; }
-.top nav { display: flex; gap: clamp(0.9rem, 3vw, 2rem); font-weight: 500; }
+.top nav { display: flex; align-items: center; gap: clamp(0.9rem, 3vw, 2rem); font-weight: 500; }
+.top nav a.home { display: block; line-height: 0; }
+.top nav a.home img { width: 28px; height: 28px; opacity: 0.9; }
+.top nav a.home:hover img { opacity: 1; }
 .top nav a { color: var(--ink-2); text-decoration: none; }
 .top nav a:hover { color: var(--ink); }
 
