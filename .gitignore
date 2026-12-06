@@ -5,3 +5,4 @@
 /out
 .claude/
 /dist
+!/site/public/audio/*.wav

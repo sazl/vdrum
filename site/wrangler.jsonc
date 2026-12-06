@@ -1,0 +1,16 @@
+// Cloudflare Worker that serves the VDrum landing page and release downloads as static assets.
+// There is no Worker script: every request is answered from ./public (free, unlimited requests).
+// Deployed by .github/workflows/site.yml; see docs/website/README.md.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "vdrum-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "routes": [{ "pattern": "vdrum.sazl.ca", "custom_domain": true }],
+  "workers_dev": true,
+  "preview_urls": false
+}

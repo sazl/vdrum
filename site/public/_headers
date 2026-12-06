@@ -1,0 +1,7 @@
+/downloads/release.json
+  Cache-Control: no-cache
+/downloads/*
+  X-Content-Type-Options: nosniff
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
