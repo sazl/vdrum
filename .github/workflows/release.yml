@@ -10,6 +10,8 @@
 #          every archive.
 # publish: on a `v*` tag, a GitHub release with those files (a pre-release when the tag has a
 #          `-`, for example v0.2.0-rc.1).
+# site:    on a stable `v*` tag (no `-`), deploys the landing page with that release's files to
+#          Cloudflare (.github/workflows/site.yml, docs/website/README.md).
 #
 # Pushes to a branch that change this file or au/ run build and package only (dry run, files kept as a
 # workflow artifact), so the pipeline can be tested before it is merged.
@@ -115,7 +117,14 @@ jobs:
           out="stage/${{ matrix.name }}"
           mkdir -p "$out"
           cp -R target/bundled/VDrum.clap target/bundled/VDrum.vst3 "$out/"
-          if [ "$RUNNER_OS" = macOS ]; then cp -R target/mac/VDrum.app target/mac/VDrum.component "$out/"; fi
+          if [ "$RUNNER_OS" = macOS ]; then
+            cp -R target/mac/VDrum.app target/mac/VDrum.component "$out/"
+          else
+            # standalone executable from `cargo xtask bundle` (VDrum on Linux, VDrum.exe on Windows)
+            exe=target/bundled/VDrum; [ "$RUNNER_OS" = Windows ] && exe=target/bundled/VDrum.exe
+            [ -f "$exe" ] || { echo "::error::$exe not found"; ls -la target/bundled; exit 1; }
+            mkdir -p "$out/standalone" && cp "$exe" "$out/standalone/"
+          fi
           # tar keeps executable bits, symlinks and the macOS bundle structure through the artifact.
           tar -czf "stage-${{ matrix.name }}.tar.gz" -C stage "${{ matrix.name }}"
           find stage -maxdepth 4 | sort
@@ -180,6 +189,12 @@ jobs:
             zipdir "VDrum-$VERSION-$os-clap.zip" "stage/$os" VDrum.clap README.txt LICENSE
             zipdir "VDrum-$VERSION-$os-vst3.zip" "stage/$os" VDrum.vst3 README.txt LICENSE
           done
+          for os in linux-x86_64 windows-x86_64; do
+            s="stage/$os/standalone"
+            readme "$s" "VDrum $VERSION standalone for $os. Run it without a plugin host; --help lists the audio options."
+            chmod +x "$s"/VDrum* || true
+            zipdir "VDrum-$VERSION-$os-standalone.zip" "$s" $(cd "$s" && ls VDrum VDrum.exe 2>/dev/null) README.txt LICENSE
+          done
           readme "$M" "VDrum $VERSION for macOS (x86_64 + arm64). Ad-hoc signed, not notarized: on first start, right-click VDrum.app and choose Open. VDrum.component is the Audio Unit (copy it to ~/Library/Audio/Plug-Ins/Components)."
           zipdir "VDrum-$VERSION-macos-app.zip" "$M" VDrum.app README.txt LICENSE
           zipdir "VDrum-$VERSION-macos-au.zip" "$M" VDrum.component README.txt LICENSE
@@ -201,6 +216,8 @@ jobs:
           need "VDrum-$VERSION-linux-x86_64-clap.zip" VDrum.clap
           need "VDrum-$VERSION-windows-x86_64-clap.zip" VDrum.clap
           need "VDrum-$VERSION-macos-universal-clap.zip" VDrum.clap/Contents/MacOS/VDrum
+          need "VDrum-$VERSION-linux-x86_64-standalone.zip" VDrum
+          need "VDrum-$VERSION-windows-x86_64-standalone.zip" VDrum.exe
           need "VDrum-$VERSION-macos-app.zip" VDrum.app/Contents/Info.plist
           need "VDrum-$VERSION-macos-au.zip" VDrum.component/Contents/Info.plist
           need "VDrum-$VERSION-macos-app.zip" VDrum.app/Contents/PlugIns/VDrum.clap/Contents/MacOS/VDrum
@@ -211,6 +228,10 @@ jobs:
           file "$tmp/VDrum.vst3/Contents/x86_64-linux/VDrum.so" | tee /dev/stderr | grep -q 'ELF 64-bit.*x86-64'
           file "$tmp/VDrum.vst3/Contents/x86_64-win/VDrum.vst3" | tee /dev/stderr | grep -q 'PE32+ executable.*x86-64'
           file "$tmp/VDrum.vst3/Contents/MacOS/VDrum" | tee /dev/stderr | grep -q 'universal binary'
+          unzip -q "VDrum-$VERSION-linux-x86_64-standalone.zip" VDrum -d "$tmp/sa"
+          unzip -q "VDrum-$VERSION-windows-x86_64-standalone.zip" VDrum.exe -d "$tmp/sa"
+          file "$tmp/sa/VDrum" | tee /dev/stderr | grep -q 'ELF 64-bit.*x86-64'
+          file "$tmp/sa/VDrum.exe" | tee /dev/stderr | grep -q 'PE32+ executable.*x86-64'
           sha256sum -c SHA256SUMS.txt
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -248,3 +269,13 @@ jobs:
           else
             gh release create "$TAG" dist/* --repo "$GITHUB_REPOSITORY" --verify-tag "${flags[@]}"
           fi
+
+  site:
+    name: site
+    needs: publish
+    if: github.ref_type == 'tag' && !contains(github.ref_name, '-')
+    uses: ./.github/workflows/site.yml
+    with:
+      tag: ${{ github.ref_name }}
+      deploy: true
+    secrets: inherit

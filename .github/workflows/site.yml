@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: GPL-3.0-only
+#
+# Landing page (site/) on Cloudflare Workers static assets, with the files of one GitHub release.
+#
+# build:  site/build.sh downloads the release's zips into site/public/downloads/<tag>/ and writes
+#         release.json; wrangler checks the Worker config (dry run).
+# deploy: `wrangler deploy` to the Worker vdrum-site (custom domain vdrum.sazl.ca).
+#
+# When it runs:
+#   - from release.yml after a stable `v*` tag is published (deploy, that tag);
+#   - by hand: Actions, Site, Run workflow (optional tag; deploy on or off);
+#   - on pushes to main that change site/ or this file (deploy, latest stable release);
+#   - on pushes to other branches that change site/ or this file (build and dry run only).
+# Deploying needs the repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
+# (docs/website/README.md). Without them the deploy job fails with a message naming them.
+name: Site
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        default: ''
+      deploy:
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish (empty = latest stable release)
+        type: string
+        default: ''
+      deploy:
+        description: Deploy to Cloudflare (off = build and dry run only)
+        type: boolean
+        default: true
+  push:
+    branches: ['**']
+    paths: ['site/**', 'docs/screenshot.png', '.github/workflows/site.yml']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  WRANGLER_VERSION: '4'
+
+jobs:
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Assemble site/public
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: site/build.sh "${{ inputs.tag }}"
+
+      - name: Check the Worker config (dry run)
+        working-directory: site
+        run: npx --yes "wrangler@${WRANGLER_VERSION}" deploy --dry-run --outdir "$RUNNER_TEMP/wrangler-dry-run"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site-public
+          path: site/public/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    name: deploy
+    needs: build
+    # workflow_call / workflow_dispatch: when the `deploy` input is on (inside a workflow_call,
+    # github.event_name is the caller's event, so the input decides); own push runs: only on main.
+    if: inputs.deploy == true || (github.event_name == 'push' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        with:
+          name: site-public
+          path: site/public
+
+      - name: Deploy to Cloudflare
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Repository secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set (docs/website/README.md)."
+            exit 1
+          fi
+          npx --yes "wrangler@${WRANGLER_VERSION}" deploy

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VDrum: the LXR-02 drum engine as a CLAP, VST3 and AU plugin</title>
+<meta name="description" content="VDrum is a free, open-source Rust port of the LXR-02 drum machine's sound engine (firmware v1.71), as a CLAP, VST3 and AU plugin and a standalone app for macOS, Windows and Linux.">
+<meta property="og:title" content="VDrum">
+<meta property="og:description" content="The LXR-02 drum engine as a CLAP, VST3 and AU plugin and standalone app. Free and open source (GPL-3.0).">
+<meta property="og:image" content="/screenshot.png">
+<meta name="theme-color" content="#e3e6e9">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<link rel="stylesheet" href="/style.css">
+<script src="/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#download">Skip to downloads</a>
+
+<header class="top">
+  <a class="mark" href="/">VDrum</a>
+  <nav aria-label="Main">
+    <a href="#engine">Engine</a>
+    <a href="#download">Download</a>
+    <a href="https://github.com/sazl/vdrum">Source code</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">VDrum</h1>
+      <p class="lede">The sound engine of the LXR-02 drum machine, ported to Rust and running in your DAW. Seven synthesized drum voices, every parameter automatable, output matched to the firmware sample for sample.</p>
+      <div class="cta">
+        <a class="button" id="primary-download" href="#download">Download</a>
+        <p class="cta-note" id="primary-note">CLAP, VST3, AU and standalone for macOS, Windows and Linux. Free, GPL-3.0.</p>
+      </div>
+    </div>
+
+    <figure class="voices" aria-labelledby="voices-cap">
+      <figcaption id="voices-cap">
+        <span>Voice</span><span>Amp decay, init kit</span><span>Note</span>
+      </figcaption>
+      <ol>
+        <li style="--v:21"><span class="name">Drum 1</span><span class="bar"><i></i><b>21</b></span><span class="note">C3</span></li>
+        <li style="--v:13"><span class="name">Drum 2</span><span class="bar"><i></i><b>13</b></span><span class="note">A3</span></li>
+        <li style="--v:3"><span class="name">Drum 3</span><span class="bar"><i></i><b>3</b></span><span class="note">D4</span></li>
+        <li style="--v:10"><span class="name">Snare</span><span class="bar"><i></i><b>10</b></span><span class="note">D3</span></li>
+        <li style="--v:107"><span class="name">Cymbal</span><span class="bar"><i></i><b>107</b></span><span class="note">C#4</span></li>
+        <li style="--v:5"><span class="name">Closed hi-hat</span><span class="bar"><i></i><b>5</b></span><span class="note">F#3</span></li>
+        <li style="--v:17"><span class="name">Open hi-hat</span><span class="bar"><i></i><b>17</b></span><span class="note">A#3</span></li>
+      </ol>
+    </figure>
+  </section>
+
+  <figure class="shot">
+    <img src="/screenshot.png" width="1392" height="790" alt="The VDrum editor: one column of parameters for each of Drum 1, Drum 2, Drum 3, Snare, Cymbal and Hi-hat, and a column for the FX bus, MIDI and outputs.">
+    <figcaption>The editor shows every parameter of the kit at once, grouped per voice.</figcaption>
+  </figure>
+
+  <section class="engine" id="engine" aria-labelledby="engine-title">
+    <h2 id="engine-title">What the engine does</h2>
+    <dl>
+      <div>
+        <dt>Seven voices</dt>
+        <dd>Three drum voices with an FM oscillator and pitch envelope, a snare with a noise layer, a cymbal and a hi-hat built from three FM oscillators, each with filter, transient generator, LFO and velocity modulation. One FX bus with distortion, reverb and delay.</dd>
+      </div>
+      <div>
+        <dt>Built for the DAW</dt>
+        <dd>Every sound parameter of the kit is a host parameter you can automate. Controls can be MIDI-learned, and the engine responds to the firmware's own CC and NRPN mapping. Kits load and save in the hardware's <code>.snd</code> format.</dd>
+      </div>
+      <div>
+        <dt>Checked against the firmware</dt>
+        <dd>The port's 16-bit output was compared byte for byte with the shipped v1.71 firmware running in an emulator: 311 scenarios, 6.5 million frames, no differences outside documented cases where the firmware reads undefined memory. It has not been compared with recordings of the hardware. <a href="https://github.com/sazl/vdrum/blob/main/docs/VERIFICATION.md">Verification report</a></dd>
+      </div>
+      <div>
+        <dt>Light on CPU</dt>
+        <dd>All seven voices retriggering with every effect at full wet use about 1.6&nbsp;% of one core at 44.1&nbsp;kHz.</dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="download" id="download" aria-labelledby="download-title">
+    <div class="download-head">
+      <h2 id="download-title">Download</h2>
+      <p id="release-line" aria-live="polite">Loading the current release.</p>
+    </div>
+
+    <div id="release-groups" class="groups"></div>
+
+    <noscript>
+      <p class="fallback">This list needs JavaScript. All files are also on the <a href="https://github.com/sazl/vdrum/releases">GitHub releases page</a>.</p>
+    </noscript>
+
+    <div class="install">
+      <h3>Installing</h3>
+      <table>
+        <thead><tr><th scope="col">Format</th><th scope="col">macOS</th><th scope="col">Windows</th><th scope="col">Linux</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">VST3</th><td><code>~/Library/Audio/Plug-Ins/VST3</code></td><td><code>C:\Program Files\Common Files\VST3</code></td><td><code>~/.vst3</code></td></tr>
+          <tr><th scope="row">CLAP</th><td><code>~/Library/Audio/Plug-Ins/CLAP</code></td><td><code>C:\Program Files\Common Files\CLAP</code></td><td><code>~/.clap</code></td></tr>
+          <tr><th scope="row">AU</th><td><code>~/Library/Audio/Plug-Ins/Components</code></td><td>n/a</td><td>n/a</td></tr>
+          <tr><th scope="row">Standalone</th><td>Applications folder</td><td>any folder</td><td>any folder</td></tr>
+        </tbody>
+      </table>
+      <p>The macOS builds are not notarized. Open the app the first time with right-click, Open. If a host does not list the plugin, clear the download flag in Terminal, for example <code>xattr -dr com.apple.quarantine ~/Library/Audio/Plug-Ins/VST3/VDrum.vst3</code>.</p>
+      <p>The engine runs at 44.1&nbsp;kHz. At other host rates the output is resampled.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>VDrum is free software under the <a href="https://github.com/sazl/vdrum/blob/main/LICENSE">GPL-3.0</a>, based on the published LXR-02 firmware source. <a href="https://github.com/sazl/vdrum">Source code and issues on GitHub</a>.</p>
+  <p>Unofficial project. Not affiliated with or endorsed by Erica Synths. LXR-02 is a product of its respective owners.</p>
+</footer>
+</body>
+</html>
