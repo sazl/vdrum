@@ -32,8 +32,6 @@ crossbeam-queue = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 rfd = "0.15"
-# The OSC and OSCQuery server (src/osc.rs).
-surface-control-oscquery = { git = "https://github.com/sazl/surface-control", rev = "191d44020d40bc049cf1a876d3f7187bd860ecba" }
 
 [dev-dependencies]
 sha2 = "0.10"
