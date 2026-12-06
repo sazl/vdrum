@@ -10,6 +10,9 @@
 //! * `samples.json`: duration and a 120-point peak outline of each file, and the groove's pattern
 //!   and step length, for the page's waveforms and step grid.
 //!
+//! The files in site/public/audio were rendered from the v0.1.0 engine (commit d42a424); the page's
+//! captions name that version, so update them when re-rendering from a changed engine.
+//!
 //! Output: the main output (DAC 1), 16 bit stereo at 44100 Hz, sample values unchanged.
 
 use std::io::Write;
