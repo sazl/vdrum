@@ -33,7 +33,9 @@ page. To show one on the page, run the Site workflow by hand with that tag.
 
 | Path | Purpose |
 |---|---|
-| `site/public/index.html`, `style.css`, `app.js` | the page; `app.js` reads `/downloads/release.json` and lists the files per platform, the visitor's OS first |
+| `site/public/index.html`, `style.css`, `app.js` | the page (dark only); `app.js` lists the downloads from `/downloads/release.json` (visitor's OS first), plays the groove with a lit step grid, and plays each voice (buttons or keys 1 to 7) |
+| `site/public/audio/*.wav`, `samples.json` | one note of each voice and a 10 s groove, rendered by the engine from the init kit with no edits or processing (16 bit, 44.1 kHz, main output); `samples.json` holds waveform outlines and the groove's step pattern. Regenerate with `cargo run --release -p vdrum-engine --example render_samples -- site/public/audio` |
+| `site/public/img/*.png` | crops of `docs/screenshot.png`, scaled 2x with nearest-neighbour; regenerate if the screenshot changes |
 | `site/public/404.html`, `_headers`, `favicon.svg` | not-found page, response headers (`release.json` is not cached), icon |
 | `site/build.sh [tag]` | copies `docs/screenshot.png`, downloads the release's zips through the GitHub REST API, checks them against `SHA256SUMS.txt` and the 25 MiB limit, writes `release.json`. Without a tag: the latest stable release; if there is none, the page says no release is published yet |
 | `site/wrangler.jsonc` | Worker `vdrum-site`: assets only (no script), custom domain `vdrum.sazl.ca` |
