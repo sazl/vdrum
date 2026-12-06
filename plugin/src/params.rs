@@ -26,7 +26,7 @@ pub const HARDWARE_CLOCK_ID: &str = "vdrum_hardware_clock";
 pub const FADER_ID_PREFIX: &str = "vdrum_fader_";
 /// Number of voice faders: the firmware's six and the open hi-hat's.
 pub const NUM_FADERS: usize = 7;
-pub const FADER_NAMES: [&str; NUM_FADERS] =
+const FADER_NAMES: [&str; NUM_FADERS] =
     ["Drum 1 Fader", "Drum 2 Fader", "Drum 3 Fader", "Snare Fader", "Cymbal Fader", "Hi-hat Fader", "Open Hi-hat Fader"];
 
 pub use vdrum_engine::defaults::{fader_adc, fader_gain, plugin_default, DEFAULT_TRACK_NOTES, FADER_MAX};
@@ -92,22 +92,10 @@ pub fn learn_name(target: u16) -> String {
 #[derive(Clone, Copy)]
 #[allow(clippy::large_enum_variant)] // inline on purpose: no allocation or deallocation on the audio thread
 pub enum Command {
-    /// A MIDI message (pads, OSC `/vdrum/midi`).
+    /// A MIDI message (pads).
     Midi([u8; 3]),
     /// Load a kit (`.snd` file bytes).
     LoadKit([u8; KIT_FILE_LEN]),
-    /// Set an engine parameter (by index) from OSC; handled like a learned CC.
-    Param(u16, u16),
-    /// Set a voice fader (0-based) to a step from OSC; handled like a learned CC.
-    Fader(u8, i32),
-    /// Set *Sum aux* (0) or *Hardware clock* (1) from OSC; handled like a learned CC.
-    Switch(u8, bool),
-    /// Mute (true) or unmute track 0..7: its notes are dropped from any source.
-    Mute(u8, bool),
-    /// Restart every LFO at its phase offset.
-    LfoReset,
-    /// Silence every voice.
-    Panic,
 }
 
 /// The kit file the user works on: where it was loaded from or saved to, and its contents then
@@ -164,21 +152,10 @@ pub struct Shared {
     /// Current states of the *Sum aux* and *Hardware clock* switches (set by the audio thread).
     pub sum_aux_on: AtomicBool,
     pub hw_clock_on: AtomicBool,
-    /// Where the OSC server listens, for the editor (empty: not running).
-    pub osc_status: Mutex<String>,
     /// The kit library (64 slots), saved with the plugin state.
     pub library: Mutex<crate::library::Library>,
     /// Incremented whenever the library changes (for the editor).
     pub library_generation: AtomicU32,
-    /// Muted tracks, bit `t` = track `t` (set by the audio thread from the engine).
-    pub mutes: AtomicU8,
-    /// Each track's LFO output, 0..=1, after the last buffer.
-    pub lfo: [AtomicF32; 7],
-    /// The host's transport: playing, tempo in bpm (0: unknown), and the position in beats at
-    /// which it last started playing.
-    pub transport_playing: AtomicBool,
-    pub transport_tempo: AtomicF32,
-    pub transport_start_beat: AtomicF32,
 }
 
 impl Shared {
@@ -203,14 +180,8 @@ impl Shared {
             kit_file: Mutex::new(KitFile::default()),
             sum_aux_on: AtomicBool::new(false),
             hw_clock_on: AtomicBool::new(false),
-            osc_status: Mutex::new(String::new()),
             library: Mutex::new(crate::library::Library::default()),
             library_generation: AtomicU32::new(0),
-            mutes: AtomicU8::new(0),
-            lfo: std::array::from_fn(|_| AtomicF32::new(0.5)),
-            transport_playing: AtomicBool::new(false),
-            transport_tempo: AtomicF32::new(0.0),
-            transport_start_beat: AtomicF32::new(0.0),
         };
         let init = Kit::init();
         s.set_name(&init.name);
@@ -380,8 +351,7 @@ pub fn value_text(info: &ParamInfo, v: u16) -> String {
     }
 }
 
-/// The group of a parameter in the editor and in OSCQuery TAGS (`Drum 1/Oscillator`, `Global/...`).
-pub fn group_of(info: &ParamInfo) -> String {
+fn group_of(info: &ParamInfo) -> String {
     match info.kind {
         ParamKind::Global => format!("Global/{}", info.section.label()),
         _ => match info.section.label() {
